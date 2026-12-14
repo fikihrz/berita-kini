@@ -1,8 +1,9 @@
 # Dependencies
 node_modules/
 
-# Production build
+# Production build & Vercel local config
 dist/
+.vercel/
 
 # Logs
 npm-debug.log*
