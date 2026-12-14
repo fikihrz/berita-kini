@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0073E6" />
+    <meta
+      name="description"
+      content="Berita Kini — Portal berita Indonesia terkini dari berbagai sumber terpercaya: CNN Indonesia, Antara News, CNBC Indonesia, dan Republika."
+    />
+    <title>Berita Kini — Portal Berita Indonesia Terkini</title>
+    <link rel="icon" type="image/png" href="./logo-blue.png" />
+
+    <!-- Preconnect to fast primary API & fast Republika static CDN -->
+    <link rel="preconnect" href="https://berita-indo-api-next.vercel.app" crossorigin />
+    <link rel="preconnect" href="https://static.republika.co.id" crossorigin />
+
+    <!-- Start ultra-lightweight Republika lead fetch (4KB gzip, ~500ms) at t=0ms & preload its fast JPEG Hero -->
+    <script>
+      (function () {
+        var h = location.hash || '';
+        if (h && h !== '#' && h !== '#/') return;
+        var primaryUrl = 'https://berita-indo-api-next.vercel.app/api/republika-news';
+        var backupUrl = 'https://api-berita-indonesia-iota.vercel.app/republika/terbaru/';
+
+        function getImg(item, shape) {
+          return shape === 'backup'
+            ? item.thumbnail
+            : typeof item.image === 'string'
+              ? item.image
+              : item.image && (item.image.small || item.image.large);
+        }
+
+        function preloadHero(url) {
+          if (!url || typeof url !== 'string') return;
+          var link = document.createElement('link');
+          link.rel = 'preload';
+          link.as = 'image';
+          link.fetchPriority = 'high';
+          link.referrerPolicy = 'no-referrer';
+          link.href = url;
+          document.head.appendChild(link);
+        }
+
+        function tryFetch(url, shape) {
+          return fetch(url)
+            .then(function (r) {
+              if (!r.ok) throw new Error(r.status);
+              return r.json();
+            })
+            .then(function (json) {
+              var items = shape === 'backup' ? json && json.data && json.data.posts : json && json.data;
+              if (!Array.isArray(items) || !items.length) throw new Error('empty');
+              var best = items.find(function (it) {
+                var u = getImg(it, shape) || '';
+                return u.indexOf('.jpg') !== -1 || u.indexOf('.jpeg') !== -1;
+              }) || items[0];
+              preloadHero(getImg(best, shape));
+              return { sourceId: 'republika', provider: shape, items: items };
+            });
+        }
+
+        window.__BERITA_KINI_BOOTSTRAP__ = tryFetch(primaryUrl, 'primary')
+          .catch(function () {
+            return tryFetch(backupUrl, 'backup');
+          })
+          .catch(function () {
+            return null;
+          });
+      })();
+    </script>
+  </head>
+  <body class="bg-white text-[#1F2937] antialiased selection:bg-[#0073E6]/15 selection:text-[#0073E6]">
+    <div id="root">
+      <!-- Instant zero-JS shell for sub-second FCP & zero CLS before React mounts -->
+      <header style="height:66px;border-bottom:1px solid #f3f4f6;display:flex;align-items:center;padding:0 16px;max-width:1320px;margin:0 auto;font-family:system-ui,-apple-system,sans-serif;">
+        <span style="display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:18px;color:#1f2937;">
+          <img src="./logo-blue.png" alt="" width="32" height="32" style="width:32px;height:32px;object-fit:contain;" />
+          Berita Kini
+        </span>
+      </header>
+    </div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
